@@ -1,0 +1,38 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.metrics import r2_score, mean_absolute_error
+
+data = pd.read_csv("CAR.csv")
+data = data.drop_duplicates()
+
+# feature engineering
+data["Car_Age"] = 2026 - data["Year"]
+data = data.drop(["Car_Name", "Year"], axis=1)
+
+# text to numbers
+data = pd.get_dummies(data, drop_first=True)
+
+X = data.drop("Selling_Price", axis=1)
+y = data["Selling_Price"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+model = GradientBoostingRegressor(random_state=42)
+# log is used because a few cars are very expensive
+model.fit(X_train, np.log(y_train))
+
+pred = np.exp(model.predict(X_test))
+
+print("R2 score:", round(r2_score(y_test, pred), 2))
+print("Average error (lakhs):", round(mean_absolute_error(y_test, pred), 2))
+
+plt.scatter(y_test, pred)
+plt.plot([y.min(), y.max()], [y.min(), y.max()], color="red")
+plt.xlabel("Actual price (lakhs)")
+plt.ylabel("Predicted price (lakhs)")
+plt.title("Actual vs Predicted car price")
+plt.show()
